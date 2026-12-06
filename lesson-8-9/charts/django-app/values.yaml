@@ -31,7 +31,7 @@ secrets:
   DB_PASSWORD: "mypassword"
 
 autoscaling:
-  enabled: true
+  enabled: false
   minReplicas: 1
   maxReplicas: 3
   targetCPUUtilizationPercentage: 70
