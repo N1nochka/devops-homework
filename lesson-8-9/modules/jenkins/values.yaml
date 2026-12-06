@@ -16,8 +16,6 @@ controller:
 
 agent:
   enabled: true
-  serviceAccount: jenkins-agent
-  useDefaultServiceAccount: true
 
 serviceAccountAgent:
   create: false
