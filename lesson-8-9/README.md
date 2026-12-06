@@ -105,3 +105,9 @@ Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA
 - Argo CD: syncPolicy automated, selfHeal true, prune true.
 - HPA отключён (autoscaling.enabled: false) из-за лимита подов на t3.small.
 - Секреты в values.yaml — для прода вынести в External Secrets.
+
+## Важно про Terraform Backend и ветку
+
+**Backend:** Перед `terraform init` необходимо убедиться, что S3 bucket для Terraform State (`nina-tfstate-lesson7-7f3c9a`) уже существует и доступен текущему AWS-пользователю (он создавался в lesson-5/lesson-7). DynamoDB для блокировок в этом стейте не используется (для одного пользователя это не критично).
+
+**Ветка Git:** По заданию требуется пуш в `main`. В нашем случае пайплайн настроен на пуш в рабочую ветку `lesson-8-9` (так как сдача происходит в ней), и Argo CD следит за этой же веткой. Если потребуется, в `Jenkinsfile` можно заменить `GIT_BRANCH = "lesson-8-9"` на `"main"`, а в `modules/argo_cd/variables.tf` обновить `git_target_revision`.
