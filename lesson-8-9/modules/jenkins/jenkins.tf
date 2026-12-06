@@ -49,9 +49,14 @@ resource "aws_iam_role" "jenkins_agent" {
 
 data "aws_iam_policy_document" "jenkins_agent_ecr" {
   statement {
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
     effect = "Allow"
     actions = [
-      "ecr:GetAuthorizationToken",
       "ecr:BatchCheckLayerAvailability",
       "ecr:GetDownloadUrlForLayer",
       "ecr:BatchGetImage",
@@ -60,7 +65,7 @@ data "aws_iam_policy_document" "jenkins_agent_ecr" {
       "ecr:UploadLayerPart",
       "ecr:CompleteLayerUpload",
     ]
-    resources = ["*"]
+    resources = [var.ecr_repo_arn]
   }
 }
 

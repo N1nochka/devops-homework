@@ -3,20 +3,20 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: {{ .name }}
-  namespace: {{ .namespace }}
+  name: {{ .name | quote }}
+  namespace: {{ .namespace | quote }}
 spec:
-  project: {{ .project | default "default" }}
+  project: {{ .project | default "default" | quote }}
   source:
-    repoURL: {{ .repoURL }}
-    targetRevision: {{ .targetRevision }}
-    path: {{ .path }}
+    repoURL: {{ .repoURL | quote }}
+    targetRevision: {{ .targetRevision | quote }}
+    path: {{ .path | quote }}
     helm:
       valueFiles:
         - values.yaml
   destination:
-    server: {{ .destinationServer | default "https://kubernetes.default.svc" }}
-    namespace: {{ .destinationNamespace }}
+    server: {{ .destinationServer | default "https://kubernetes.default.svc" | quote }}
+    namespace: {{ .destinationNamespace | quote }}
   syncPolicy:
     {{- if eq (.syncPolicy | default "manual") "automated" }}
     automated:

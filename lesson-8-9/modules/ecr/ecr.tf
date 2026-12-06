@@ -14,7 +14,7 @@ resource "aws_ecr_repository" "main" {
 
   tags = {
     Name    = var.ecr_name
-    Purpose = "Docker images for lesson-5"
+    Purpose = "Docker images for lesson-8-9"
   }
 }
 
