@@ -1,8 +1,8 @@
 replicaCount: 2
 
 image:
-  repository: 150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-7-ecr
-  tag: "latest"
+  repository: 150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr
+  tag: "3"
   pullPolicy: IfNotPresent
 
 service:
