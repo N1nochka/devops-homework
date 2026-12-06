@@ -34,7 +34,6 @@ spec:
     environment {
         ECR_REPO = "150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
         IMAGE_TAG = "${BUILD_NUMBER}"
-        GIT_VALUES_REPO = "https://github.com/N1nochka/django-app-values.git"
     }
     stages {
         stage('Build and Push') {
@@ -53,19 +52,21 @@ spec:
         }
         stage('Update Helm Values') {
             steps {
-                container('git') {
-                    sh 'git clone https://${GITHUB_TOKEN}@github.com/N1nochka/django-app-values.git values-repo'
-                    dir('values-repo') {
-                        container('yq') {
-                            sh "yq e '.image.tag = \"${IMAGE_TAG}\"' -i values.yaml"
+                withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
+                    container('git') {
+                        sh 'git clone https://${GITHUB_TOKEN}@github.com/N1nochka/django-app-values.git values-repo'
+                        dir('values-repo') {
+                            container('yq') {
+                                sh "yq e '.image.tag = \"${IMAGE_TAG}\"' -i values.yaml"
+                            }
+                            sh '''
+                            git config user.email "jenkins@example.com"
+                            git config user.name "Jenkins"
+                            git add values.yaml
+                            git commit -m "Update image tag to ${IMAGE_TAG}"
+                            git push origin main
+                            '''
                         }
-                        sh '''
-                        git config user.email "jenkins@example.com"
-                        git config user.name "Jenkins"
-                        git add values.yaml
-                        git commit -m "Update image tag to ${IMAGE_TAG}"
-                        git push origin main
-                        '''
                     }
                 }
             }
