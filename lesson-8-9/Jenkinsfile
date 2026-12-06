@@ -57,11 +57,12 @@ spec:
                         '''
                     }
                     container('yq') {
-                        sh '''
-                        cd repo
-                        yq e ".image.tag = \\"${IMAGE_TAG}\\"" -i ${CHART_VALUES}
-                        '''
-                    }
+    sh '''
+    cd repo
+    yq e ".image.tag = \\"${IMAGE_TAG}\\"" ${CHART_VALUES} > /tmp/values.yaml
+    mv /tmp/values.yaml ${CHART_VALUES}
+    '''
+}
                     container('git') {
                         sh '''
                         cd repo
