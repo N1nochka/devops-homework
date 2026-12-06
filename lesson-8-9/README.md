@@ -5,18 +5,18 @@
 Полный CI/CD-пайплайн для Django-приложения:
 - Jenkins (Helm + Terraform) собирает Docker-образ через Kaniko и пушит в Amazon ECR.
 - Jenkins обновляет image.tag в charts/django-app/values.yaml и пушит в Git.
-- Argo CD (Helm + Terraform) следит за Git и синхронизирует Helm-чарт в EKS.
+- Argo CD (Helm + Terraform) следит за Git и автоматически синхронизирует Helm-чарт в EKS.
 - PostgreSQL развёрнут в namespace django.
 
 ## Схема CI/CD
 
-Git (lesson-8-9)  ->  Jenkins (Kubernetes agent)  ->  ECR
-      ^                        |
-      |                        v
-      +---- git push (image.tag)
-                               |
-                               v
-Argo CD (Application django-app)  ->  EKS (namespace django)
+    Git (lesson-8-9)  ->  Jenkins (Kubernetes agent)  ->  ECR
+          ^                        |
+          |                        v
+          +---- git push (image.tag)
+                                   |
+                                   v
+    Argo CD (Application django-app)  ->  EKS (namespace django)
 
 ## Требования
 
@@ -33,6 +33,24 @@ Argo CD (Application django-app)  ->  EKS (namespace django)
     terraform apply
 
 Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA роль jenkins-agent-ecr-role + ServiceAccount jenkins-agent, Argo CD (namespace argocd) + app-of-apps чарт с Application django-app, namespace django.
+
+## Управление секретами (безопасность)
+
+Реальные пароли и Django SECRET_KEY не хранятся в Git. В charts/django-app/values.yaml блок secrets оставлен пустым.
+
+Для локального деплоя создайте файл charts/django-app/values-secret.yaml:
+
+    secrets:
+      DJANGO_SECRET_KEY: "your-secret-key"
+      DB_PASSWORD: "your-database-password"
+
+Файл values-secret.yaml добавлен в .gitignore.
+
+Применение Helm Chart:
+
+    helm upgrade django-app ./charts/django-app -n django -f ./charts/django-app/values-secret.yaml
+
+Для production рекомендуется использовать External Secrets Operator или AWS Secrets Manager.
 
 ## Как проверить Jenkins job
 
@@ -51,8 +69,12 @@ Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA
 
 ## Проверка приложения
 
-    kubectl get svc -n django django-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}'
-    curl -s -o /dev/null -w "%{http_code}\n" http://<EXTERNAL-IP>/    # ожидается 200
+    # Получаем hostname LoadBalancer
+    LB_HOST=$(kubectl get svc -n django django-app -o jsonpath='{.status.loadBalancer.ingress[0].hostname}')
+    echo $LB_HOST
+
+    # Проверяем HTTP-ответ (ожидается 200)
+    curl -s -o /dev/null -w "%{http_code}\n" http://$LB_HOST/
 
 ## Структура проекта
 
@@ -60,7 +82,7 @@ Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA
       main.tf                # модули ecr, jenkins, argo_cd
       provider.tf            # aws + kubernetes + helm + kubectl (exec-плагин для EKS)
       variables.tf
-      backend.tf             # S3 backend
+      backend.tf             # S3 backend (бакет создаётся в lesson-5/lesson-7)
       outputs.tf
       Jenkinsfile            # Kaniko -> ECR -> yq update -> git push
       postgres.yaml          # PostgreSQL
@@ -83,28 +105,3 @@ Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA
 - Argo CD: syncPolicy automated, selfHeal true, prune true.
 - HPA отключён (autoscaling.enabled: false) из-за лимита подов на t3.small.
 - Секреты в values.yaml — для прода вынести в External Secrets.
-
-## Управление секретами (безопасность)
-
-По рекомендации ревьюера (lesson-7) мы не храним реальные пароли в Git.
-В `charts/django-app/values.yaml` блок `secrets` оставлен пустым.
-
-Для локального деплоя или деплоя в проде создайте файл `values-secret.yaml`:
-```yaml
-secrets:
-  DJANGO_SECRET_KEY: "ваш_секретный_ключ"
-  DB_PASSWORD: "ваш_пароль"
-
-## Управление секретами (безопасность)
-
-По рекомендации ревьюера (lesson-7) мы не храним реальные пароли в Git.
-В charts/django-app/values.yaml блок secrets оставлен пустым.
-
-Для локального деплоя создайте файл values-secret.yaml:
-    secrets:
-      DJANGO_SECRET_KEY: "ваш_секретный_ключ"
-      DB_PASSWORD: "ваш_пароль"
-
-Этот файл добавлен в .gitignore и не попадает в репозиторий.
-Применение чарта с секретами:
-    helm upgrade django-app ./charts/django-app -n django -f ./charts/django-app/values-secret.yaml
