@@ -1,4 +1,4 @@
-replicaCount: 2
+replicaCount: 1
 
 image:
   repository: 150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr
@@ -32,6 +32,6 @@ secrets:
 
 autoscaling:
   enabled: true
-  minReplicas: 2
-  maxReplicas: 6
+  minReplicas: 1
+  maxReplicas: 3
   targetCPUUtilizationPercentage: 70
