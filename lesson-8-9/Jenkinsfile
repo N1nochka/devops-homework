@@ -51,21 +51,16 @@ spec:
                 withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
                     container('git') {
                         sh '''
+                        set -e
+                        apk add --no-cache yq || (wget -q https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 -O /usr/bin/yq && chmod +x /usr/bin/yq)
+
+                        rm -rf repo
                         git clone https://${GITHUB_TOKEN}@${GIT_REPO} repo
                         cd repo
                         git checkout ${GIT_BRANCH}
-                        '''
-                    }
-                    container('yq') {
-    sh '''
-    cd repo
-    yq e ".image.tag = \\"${IMAGE_TAG}\\"" ${CHART_VALUES} > /tmp/values.yaml
-    mv /tmp/values.yaml ${CHART_VALUES}
-    '''
-}
-                    container('git') {
-                        sh '''
-                        cd repo
+
+                        yq e ".image.tag = \\"${IMAGE_TAG}\\"" -i ${CHART_VALUES}
+
                         git config user.email "jenkins@example.com"
                         git config user.name "Jenkins"
                         git add ${CHART_VALUES}
