@@ -1,0 +1,79 @@
+pipeline {
+    agent {
+        kubernetes {
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-agent
+  containers:
+  - name: kaniko
+    image: gcr.io/kaniko-project/executor:debug
+    command: ["/busybox/cat"]
+    tty: true
+  - name: git
+    image: alpine/git:latest
+    command: ["/bin/sh", "-c"]
+    args: ["cat"]
+    tty: true
+  - name: yq
+    image: mikefarah/yq:latest
+    command: ["/bin/sh", "-c"]
+    args: ["cat"]
+    tty: true
+'''
+        }
+    }
+    environment {
+        ECR_REPO = "150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr"
+        IMAGE_TAG = "${BUILD_NUMBER}"
+        GIT_REPO = "github.com/N1nochka/devops-homework.git"
+        GIT_BRANCH = "lesson-8-9"
+        CHART_VALUES = "lesson-8-9/charts/django-app/values.yaml"
+    }
+    stages {
+        stage('Build and Push to ECR') {
+            steps {
+                container('kaniko') {
+                    sh '''
+                    /kaniko/executor \
+                      --context=git://${GIT_REPO}#${GIT_BRANCH} \
+                      --context-sub-path=django_docker \
+                      --dockerfile=Dockerfile \
+                      --destination=${ECR_REPO}:${IMAGE_TAG} \
+                      --cache=true
+                    '''
+                }
+            }
+        }
+        stage('Update Helm values.yaml') {
+            steps {
+                withCredentials([string(credentialsId: 'github-token', variable: 'GITHUB_TOKEN')]) {
+                    container('git') {
+                        sh '''
+                        git clone https://${GITHUB_TOKEN}@${GIT_REPO} repo
+                        cd repo
+                        git checkout ${GIT_BRANCH}
+                        '''
+                    }
+                    container('yq') {
+                        sh '''
+                        cd repo
+                        yq e ".image.tag = \\"${IMAGE_TAG}\\"" -i ${CHART_VALUES}
+                        '''
+                    }
+                    container('git') {
+                        sh '''
+                        cd repo
+                        git config user.email "jenkins@example.com"
+                        git config user.name "Jenkins"
+                        git add ${CHART_VALUES}
+                        git commit -m "chore: update image tag to ${IMAGE_TAG}" || echo "no changes"
+                        git push origin ${GIT_BRANCH}
+                        '''
+                    }
+                }
+            }
+        }
+    }
+}
