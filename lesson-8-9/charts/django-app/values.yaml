@@ -1,12 +1,15 @@
 replicaCount: 1
+
 image:
   repository: 150444860377.dkr.ecr.us-west-2.amazonaws.com/lesson-8-9-ecr
   tag: "4"
   pullPolicy: IfNotPresent
+
 service:
   type: LoadBalancer
   port: 80
   targetPort: 8000
+
 resources:
   requests:
     cpu: 100m
@@ -14,6 +17,7 @@ resources:
   limits:
     cpu: 500m
     memory: 512Mi
+
 config:
   DJANGO_DEBUG: "False"
   DJANGO_ALLOWED_HOSTS: "*"
@@ -21,9 +25,10 @@ config:
   DB_USER: "myuser"
   DB_HOST: "postgres-service"
   DB_PORT: "5432"
-secrets:
-  DJANGO_SECRET_KEY: "django-insecure-@c0*wg$ox9gk-v2vejai4nlpq&d#2ja1yyi7e!zz76v1kx#j+_"
-  DB_PASSWORD: "mypassword"
+
+# Реальные секреты передаются через values-secret.yaml (он в .gitignore)
+secrets: {}
+
 autoscaling:
   enabled: false
   minReplicas: 1

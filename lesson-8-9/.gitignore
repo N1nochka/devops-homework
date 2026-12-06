@@ -12,3 +12,4 @@ crash.*.log
 .idea/
 .vscode/
 .terraform.lock.hcl
+values-secret.yaml

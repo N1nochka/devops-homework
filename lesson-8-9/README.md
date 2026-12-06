@@ -83,3 +83,28 @@ Terraform создаёт: ECR lesson-8-9-ecr, Jenkins (namespace jenkins) + IRSA
 - Argo CD: syncPolicy automated, selfHeal true, prune true.
 - HPA отключён (autoscaling.enabled: false) из-за лимита подов на t3.small.
 - Секреты в values.yaml — для прода вынести в External Secrets.
+
+## Управление секретами (безопасность)
+
+По рекомендации ревьюера (lesson-7) мы не храним реальные пароли в Git.
+В `charts/django-app/values.yaml` блок `secrets` оставлен пустым.
+
+Для локального деплоя или деплоя в проде создайте файл `values-secret.yaml`:
+```yaml
+secrets:
+  DJANGO_SECRET_KEY: "ваш_секретный_ключ"
+  DB_PASSWORD: "ваш_пароль"
+
+## Управление секретами (безопасность)
+
+По рекомендации ревьюера (lesson-7) мы не храним реальные пароли в Git.
+В charts/django-app/values.yaml блок secrets оставлен пустым.
+
+Для локального деплоя создайте файл values-secret.yaml:
+    secrets:
+      DJANGO_SECRET_KEY: "ваш_секретный_ключ"
+      DB_PASSWORD: "ваш_пароль"
+
+Этот файл добавлен в .gitignore и не попадает в репозиторий.
+Применение чарта с секретами:
+    helm upgrade django-app ./charts/django-app -n django -f ./charts/django-app/values-secret.yaml
