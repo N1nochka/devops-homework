@@ -1,0 +1,19 @@
+controller:
+  serviceType: ${service_type}
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - git
+    - credentials-binding
+    - pipeline-stage-view
+  resources:
+    requests:
+      cpu: "200m"
+      memory: "512Mi"
+    limits:
+      cpu: "1000m"
+      memory: "2Gi"
+
+agent:
+  enabled: true
+  serviceAccount: jenkins-agent

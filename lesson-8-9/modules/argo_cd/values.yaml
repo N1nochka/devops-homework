@@ -1,0 +1,8 @@
+server:
+  service:
+    type: ${service_type}
+  extraArgs:
+    - --insecure
+configs:
+  params:
+    server.insecure: true
