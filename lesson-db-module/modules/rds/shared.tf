@@ -1,0 +1,73 @@
+resource "aws_db_subnet_group" "this" {
+  name       = "${var.name_prefix}-subnet-group"
+  subnet_ids = var.subnet_ids
+
+  tags = merge(var.tags, {
+    Name = "${var.name_prefix}-subnet-group"
+  })
+}
+
+resource "aws_security_group" "db" {
+  name        = "${var.name_prefix}-sg"
+  description = "Security group for ${var.name_prefix} database"
+  vpc_id      = var.vpc_id
+
+  ingress {
+    description = "DB access from allowed CIDRs"
+    from_port   = var.engine == "postgres" ? 5432 : 3306
+    to_port     = var.engine == "postgres" ? 5432 : 3306
+    protocol    = "tcp"
+    cidr_blocks = var.allowed_cidr_blocks
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.name_prefix}-sg"
+  })
+}
+
+locals {
+  pg_family = var.engine == "postgres" ? "postgres15" : "mysql8.0"
+
+  common_parameters = [
+    { name = "max_connections", value = "100" },
+  ]
+
+  postgres_parameters = [
+    { name = "log_statement", value = "all" },
+    { name = "work_mem", value = "4096" },
+  ]
+
+  mysql_parameters = [
+    { name = "general_log", value = "1" },
+    { name = "slow_query_log", value = "1" },
+  ]
+
+  all_parameters = concat(
+    local.common_parameters,
+    var.engine == "postgres" ? local.postgres_parameters : local.mysql_parameters
+  )
+}
+
+resource "aws_db_parameter_group" "this" {
+  name   = "${var.name_prefix}-${var.engine}-pg"
+  family = local.pg_family
+
+  dynamic "parameter" {
+    for_each = local.all_parameters
+    content {
+      name  = parameter.value.name
+      value = parameter.value.value
+    }
+  }
+
+  tags = merge(var.tags, {
+    Name = "${var.name_prefix}-pg"
+  })
+}
