@@ -39,5 +39,5 @@ output "subnet_group_name" {
 }
 
 output "parameter_group_name" {
-  value = var.use_aurora ? aws_rds_cluster_parameter_group.this[0].name : aws_db_parameter_group.this.name
+  value = var.use_aurora ? aws_rds_cluster_parameter_group.this[0].name : aws_db_parameter_group.this[0].name
 }

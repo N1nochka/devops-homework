@@ -41,7 +41,6 @@ variable "db_username" {
 variable "db_password" {
   type      = string
   sensitive = true
-  default   = "ChangeMe123!"
 }
 
 variable "db_multi_az" {

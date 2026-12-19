@@ -35,27 +35,33 @@ resource "aws_security_group" "db" {
 locals {
   pg_family = var.engine == "postgres" ? "postgres15" : "mysql8.0"
 
-  common_parameters = [
+  rds_parameters = concat(
+    [{ name = "max_connections", value = "100" }],
+    var.engine == "postgres" ? [
+      { name = "log_statement", value = "all" },
+      { name = "work_mem", value = "4096" },
+      ] : [
+      { name = "general_log", value = "1" },
+      { name = "slow_query_log", value = "1" },
+    ]
+  )
+
+  aurora_cluster_parameters = var.engine == "postgres" ? [
+    { name = "log_statement", value = "all" },
+    ] : [
+    { name = "general_log", value = "1" },
+  ]
+
+  aurora_instance_parameters = [
     { name = "max_connections", value = "100" },
   ]
 
-  postgres_parameters = [
-    { name = "log_statement", value = "all" },
-    { name = "work_mem", value = "4096" },
-  ]
-
-  mysql_parameters = [
-    { name = "general_log", value = "1" },
-    { name = "slow_query_log", value = "1" },
-  ]
-
-  all_parameters = concat(
-    local.common_parameters,
-    var.engine == "postgres" ? local.postgres_parameters : local.mysql_parameters
-  )
+  all_parameters = local.rds_parameters
 }
 
 resource "aws_db_parameter_group" "this" {
+  count = var.use_aurora ? 0 : 1
+
   name   = "${var.name_prefix}-${var.engine}-pg"
   family = local.pg_family
 

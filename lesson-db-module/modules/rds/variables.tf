@@ -22,7 +22,7 @@ variable "engine" {
 }
 
 variable "engine_version" {
-  description = "Engine version (e.g. 15.4 for postgres, 8.0 for mysql)"
+  description = "Engine version (e.g. 15.20 for postgres, 8.0 for mysql)"
   type        = string
   default     = "15.20"
 }
@@ -37,6 +37,11 @@ variable "aurora_instance_count" {
   description = "Number of Aurora instances (1 = writer only, 2 = writer + reader)"
   type        = number
   default     = 1
+
+  validation {
+    condition     = var.aurora_instance_count >= 1
+    error_message = "aurora_instance_count must be at least 1."
+  }
 }
 
 variable "multi_az" {
@@ -61,7 +66,6 @@ variable "password" {
   description = "Master password"
   type        = string
   sensitive   = true
-  default     = "ChangeMe123!"
 }
 
 variable "vpc_id" {
@@ -108,4 +112,10 @@ variable "tags" {
   description = "Common tags"
   type        = map(string)
   default     = { Project = "lesson-db-module" }
+}
+
+variable "aurora_instance_class" {
+  description = "Instance class for Aurora instances"
+  type        = string
+  default     = "db.t3.medium"
 }
