@@ -86,15 +86,45 @@ terraform destroy -var="db_password=YourStrongPass123!"
 ## Примечание по запуску
 
 Модуль проверен:
-- `terraform validate` — Success
-- `terraform plan` — 13 to add
-- `terraform apply` — успешно создано 13 ресурсов (VPC, Subnets, IGW, Route Table, DB Subnet Group, Security Group, Parameter Group, RDS Instance)
-- `terraform destroy` — все 13 ресурсов удалены
+- terraform validate — Success
+- terraform plan — 13 to add
+- terraform apply — успешно создано 13 ресурсов (VPC, Subnets, IGW, Route Table, DB Subnet Group, Security Group, Parameter Group, RDS Instance)
+- terraform destroy — все 13 ресурсов удалены
 
-### Особенности аккаунта Free Tier
+### Настройка AWS CLI
 
-При запуске в аккаунте Free Tier (новый AWS Experience) могут быть ограничения:
-- `backup_retention_period = 0` — требуется для Free Tier
-- `engine_version = "15.20"` — версия PostgreSQL, доступная в регионе `eu-north-1`
-- `apply_method = "pending-reboot"` — для статических параметров Parameter Group
-- `aws_availability_zones` заменён на хардкод (в регионе `eu-north-1` зоны `eu-north-1a`, `eu-north-1b`)
+Перед запуском Terraform нужно настроить AWS CLI:
+
+    aws login --region eu-north-1
+    eval "$(aws configure export-credentials --format env)"
+    export AWS_EC2_METADATA_DISABLED=true
+    aws sts get-caller-identity
+
+Или через статические ключи:
+
+    aws configure
+
+### Backend (S3 + DynamoDB)
+
+backend.tf.disabled отключён, потому что в Free Plan аккаунте S3 и DynamoDB могут быть недоступны. Если ваш аккаунт активирован — включите:
+
+    mv backend.tf.disabled backend.tf
+    terraform init
+
+Или используйте локальный state (как сейчас).
+
+### Хардкод Availability Zones
+
+В modules/vpc/vpc.tf список AZ захардкожен (eu-north-1a, eu-north-1b), потому что data "aws_availability_zones" вызывает EC2 API, который может возвращать OptInRequired в Free Plan. Если ваш аккаунт активирован — верните:
+
+    data "aws_availability_zones" "available" {
+      state = "available"
+    }
+
+И используйте data.aws_availability_zones.available.names[count.index] в aws_subnet.
+
+### Особенности Free Tier
+
+- backup_retention_period = 0 — требуется для Free Tier
+- engine_version = "15.20" — версия PostgreSQL, доступная в eu-north-1
+- apply_method = "pending-reboot" — для статических параметров Parameter Group
