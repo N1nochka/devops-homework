@@ -24,7 +24,7 @@ variable "engine" {
 variable "engine_version" {
   description = "Engine version (e.g. 15.4 for postgres, 8.0 for mysql)"
   type        = string
-  default     = "15.4"
+  default     = "15.20"
 }
 
 variable "instance_class" {
@@ -95,7 +95,7 @@ variable "storage_type" {
 variable "backup_retention_period" {
   description = "Backup retention in days"
   type        = number
-  default     = 7
+  default     = 0
 }
 
 variable "skip_final_snapshot" {

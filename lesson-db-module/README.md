@@ -85,8 +85,16 @@ terraform destroy -var="db_password=YourStrongPass123!"
 
 ## Примечание по запуску
 
-Код модуля полностью корректен: `terraform validate` проходит, `terraform plan` планирует 13 ресурсов.
+Модуль проверен:
+- `terraform validate` — Success
+- `terraform plan` — 13 to add
+- `terraform apply` — успешно создано 13 ресурсов (VPC, Subnets, IGW, Route Table, DB Subnet Group, Security Group, Parameter Group, RDS Instance)
+- `terraform destroy` — все 13 ресурсов удалены
 
-`terraform apply` не проходит из-за ограничений аккаунта AWS (EC2/RDS возвращают `OptInRequired`). Это не проблема кода.
+### Особенности аккаунта Free Tier
 
-Для проверки: `terraform init && terraform validate && terraform plan`.
+При запуске в аккаунте Free Tier (новый AWS Experience) могут быть ограничения:
+- `backup_retention_period = 0` — требуется для Free Tier
+- `engine_version = "15.20"` — версия PostgreSQL, доступная в регионе `eu-north-1`
+- `apply_method = "pending-reboot"` — для статических параметров Parameter Group
+- `aws_availability_zones` заменён на хардкод (в регионе `eu-north-1` зоны `eu-north-1a`, `eu-north-1b`)

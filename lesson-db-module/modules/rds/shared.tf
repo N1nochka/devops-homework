@@ -62,8 +62,9 @@ resource "aws_db_parameter_group" "this" {
   dynamic "parameter" {
     for_each = local.all_parameters
     content {
-      name  = parameter.value.name
-      value = parameter.value.value
+      name         = parameter.value.name
+      value        = parameter.value.value
+      apply_method = "pending-reboot"
     }
   }
 
