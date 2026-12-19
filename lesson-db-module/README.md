@@ -19,7 +19,7 @@ module "rds" {
   use_aurora     = true
   name_prefix    = "lesson-db"
   engine         = "postgres"
-  engine_version = "15.4"
+  engine_version = "15.20"
   instance_class = "db.t3.micro"
   db_name        = "appdb"
   username       = "dbadmin"
@@ -40,8 +40,9 @@ module "rds" {
 | use_aurora | bool | false | true → Aurora, false → RDS |
 | name_prefix | string | lesson-db | Префикс имён |
 | engine | string | postgres | postgres / mysql |
-| engine_version | string | 15.4 | Версия движка |
-| instance_class | string | db.t3.micro | Класс инстанса |
+| engine_version | string | 15.20 | Версия движка |
+| instance_class | string | db.t3.micro | Класс инстанса (обычная RDS) |
+| aurora_instance_class | string | db.t3.medium | Класс инстанса (Aurora) |
 | aurora_instance_count | number | 1 | Кол-во инстансов Aurora |
 | multi_az | bool | false | Multi-AZ для RDS |
 | db_name | string | appdb | Имя БД |
@@ -52,17 +53,17 @@ module "rds" {
 | allowed_cidr_blocks | list(string) | 10.0.0.0/16 | Разрешённые CIDR |
 | allocated_storage | number | 20 | Размер диска (RDS) |
 | storage_type | string | gp3 | Тип диска |
-| backup_retention_period | number | 7 | Хранение бэкапов |
+| backup_retention_period | number | 0 | Хранение бэкапов (0 для Free Tier; для Aurora автоматически min 1) |
 | skip_final_snapshot | bool | true | Пропустить финальный снапшот |
 
 ## Как переключить RDS ↔ Aurora
 
 - Обычная RDS: `use_aurora = false`
-- Aurora: `use_aurora = true`, `aurora_instance_count = 1`
+- Aurora: `use_aurora = true`, `aurora_instance_count = 1`, `aurora_instance_class = "db.t3.medium"`
 
 ## Как сменить движок
 
-- Postgres: `engine = "postgres"`, `engine_version = "15.4"`
+- Postgres: `engine = "postgres"`, `engine_version = "15.20"`
 - MySQL: `engine = "mysql"`, `engine_version = "8.0"`
 
 ## Команды
