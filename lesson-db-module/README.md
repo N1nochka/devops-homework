@@ -70,16 +70,16 @@ module "rds" {
 
 ```bash
 terraform init
-terraform apply -var="db_password=YourStrongPass123!"
+terraform apply -var="db_password=YOUR_PASSWORD"
 terraform output db_endpoint
 terraform output db_port
-terraform destroy -var="db_password=YourStrongPass123!"
+terraform destroy -var="db_password=YOUR_PASSWORD"
 ```
 
 ## Очистка
 
 ```bash
-terraform destroy -var="db_password=YourStrongPass123!"
+terraform destroy -var="db_password=YOUR_PASSWORD"
 ```
 
 ⚠️ Backend (S3 + DynamoDB) — отдельный стейт в `modules/s3-backend`. Не удаляйте его, пока не уничтожите основной стейт.
