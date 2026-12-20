@@ -1,0 +1,7 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+*.tfplan
+bootstrap/.terraform/
+bootstrap/*.tfstate*
