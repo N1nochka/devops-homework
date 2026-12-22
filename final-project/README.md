@@ -85,7 +85,7 @@ final-project/
 
 Terraform configuration is divided into four roots.
 
-### 4.1 Bootstrap S3 backend
+### 4.1 S3 backend module (modules/s3-backend)
 
 ```bash
 cd bootstrap
@@ -93,7 +93,7 @@ terraform init
 terraform apply
 ```
 
-This step creates the S3 backend infrastructure used to store Terraform state.
+This step creates the S3 backend infrastructure used to store Terraform state (module `modules/s3-backend/`).
 
 ### 4.2 Main infrastructure
 
@@ -408,7 +408,7 @@ The Django HPA configuration:
 - Maximum replicas: 5
 - Target CPU utilization: 70%
 
-HPA provides application pod autoscaling. Cluster node autoscaling with Cluster Autoscaler or Karpenter is not configured in this project.
+HPA provides application pod autoscaling. Cluster node autoscaling is configured via Cluster Autoscaler (deployment `cluster-autoscaler-aws-cluster-autoscaler` in `kube-system`).
 
 ### Jenkins and AWS permissions
 
@@ -490,7 +490,7 @@ Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Run
 
 - Репозиторий devops-homework, ветка final-project, вложенная папка final-project/.
 - Пути в Jenkinsfile и Argo CD — final-project/...
-- Отклонения от ТЗ: bootstrap/ вместо modules/s3-backend/, routes внутри vpc.tf, EBS CSI внутри eks.tf, values inline, kubectl_manifest вместо Helm-чарта Argo CD, configmap.yaml отсутствует (env через secretRef), Jenkinsfile/docker-compose.yaml в корне.
+- Отклонения от ТЗ: устранены — bootstrap/ → modules/s3-backend/, routes вынесены в modules/vpc/routes.tf, EBS CSI в modules/eks/aws_ebs_csi_driver.tf, values в modules/jenkins/values.yaml, Argo CD Application через Helm chart argo-apps, configmap.yaml добавлен, Jenkinsfile/docker-compose.yaml в Django/.
 
 ## 22. Port-Forward Commands
 
@@ -505,3 +505,97 @@ Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Run
 - RDS: <текущий пароль> → новый пароль
 - Grafana: <текущий пароль> → новый пароль
 - Обновить TF_VAR_db_password / TF_VAR_grafana_admin_password, terraform -chdir=k8s apply.
+
+## Структура проекта
+
+```
+final-project/
+├── main.tf
+├── backend.tf
+├── modules/
+│   ├── vpc/
+│   │   ├── vpc.tf
+│   │   ├── routes.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   ├── ecr/
+│   ├── rds/
+│   ├── eks/
+│   │   ├── eks.tf
+│   │   ├── aws_ebs_csi_driver.tf
+│   │   ├── variables.tf
+│   │   └── outputs.tf
+│   └── s3-backend/
+│       ├── s3.tf
+│       ├── dynamodb.tf
+│       ├── variables.tf
+│       └── outputs.tf
+├── eks/
+├── k8s/
+│   ├── modules/
+│   │   ├── jenkins/
+│   │   │   ├── jenkins.tf
+│   │   │   ├── values.yaml
+│   │   │   ├── variables.tf
+│   │   │   └── outputs.tf
+│   │   ├── argo_cd/
+│   │   │   ├── argo_cd.tf
+│   │   │   ├── application.tf
+│   │   │   ├── variables.tf
+│   │   │   └── charts/
+│   │   │       ├── Chart.yaml
+│   │   │       ├── values.yaml
+│   │   │       └── templates/
+│   │   │           └── application.yaml
+│   │   └── monitoring/
+│   ├── cluster_autoscaler.tf
+│   ├── metrics_server.tf
+│   ├── monitoring.tf
+│   ├── secrets.tf
+│   ├── storageclass.tf
+│   └── backend.tf
+├── charts/django-app/
+│   ├── Chart.yaml
+│   ├── values.yaml
+│   └── templates/
+│       ├── deployment.yaml
+│       ├── service.yaml
+│       ├── hpa.yaml
+│       └── configmap.yaml
+└── Django/
+    ├── Jenkinsfile
+    ├── docker-compose.yaml
+    ├── Dockerfile
+    └── requirements.txt
+```
+
+## Компоненты
+
+- **VPC** — public/private subnets, IGW, NAT, route tables (`modules/vpc/routes.tf`)
+- **EKS** — кластер, node group, addons, EBS CSI (`modules/eks/aws_ebs_csi_driver.tf`)
+- **RDS** — PostgreSQL 15 в private subnets
+- **ECR** — репозиторий `django-app`
+- **S3 + DynamoDB** — backend state (`modules/s3-backend/`)
+- **Jenkins** — Helm release, JCasC, values в `modules/jenkins/values.yaml`
+- **Argo CD** — Helm release + chart `argo-apps` (`modules/argo_cd/charts/`)
+- **Prometheus + Grafana** — kube-prometheus-stack
+- **Cluster Autoscaler** — deployment в `kube-system`, IRSA, ASG tags
+- **Metrics Server** — Helm release
+- **Django** — Helm chart `charts/django-app/`, ConfigMap + Secret, HPA 2–5 реплик, CPU 70%
+
+## Мониторинг и автомасштабирование
+
+- **Prometheus** — retention 7d, storage 10Gi (gp3)
+- **Grafana** — admin secret `grafana-admin-secret`, storage 5Gi (gp3)
+- **HPA** — `django-app`, min 2, max 5, target CPU 70%
+- **Cluster Autoscaler** — `cluster-autoscaler-aws-cluster-autoscaler` в `kube-system`
+
+## Отличия от образца структуры ТЗ
+
+- `bootstrap/` → `modules/s3-backend/`
+- Маршруты VPC вынесены в `modules/vpc/routes.tf`
+- EBS CSI вынесен в `modules/eks/aws_ebs_csi_driver.tf`
+- Helm values Jenkins вынесены в `modules/jenkins/values.yaml`
+- Argo CD Application управляется Helm chart `modules/argo_cd/charts/` (релиз `argo-apps`)
+- Переменные Django: ConfigMap `django-app-config` + Secret `django-db-secret`
+- `Jenkinsfile` и `docker-compose.yaml` в `Django/`
