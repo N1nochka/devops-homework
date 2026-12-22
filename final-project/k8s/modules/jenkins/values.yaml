@@ -1,0 +1,57 @@
+controller:
+  serviceType: ClusterIP
+  image:
+    tag: "2.528.1-jdk17"
+  installPlugins:
+    - kubernetes
+    - workflow-aggregator
+    - configuration-as-code
+    - job-dsl
+    - git
+    - credentials-binding
+    - pipeline-stage-view
+    - ws-cleanup
+  JCasC:
+    configScripts:
+      jobs: |
+        jobs:
+          - script: |
+              pipelineJob('django-cicd') {
+                definition {
+                  cpsScm {
+                    scm {
+                      git {
+                        remote {
+                          url('https://github.com/N1nochka/devops-homework.git')
+                          credentials('github-https')
+                        }
+                        branch('*/final-project')
+                      }
+                    }
+                    scriptPath('final-project/Django/Jenkinsfile')
+                    lightweight()
+                  }
+                }
+              }
+  podSecurityContext:
+    runAsUser: 0
+    fsGroup: 0
+  initContainerEnv:
+    - name: METHOD
+      value: "LIST"
+
+serviceAccount:
+  create: true
+  name: jenkins
+
+serviceAccountAgent:
+  create: false
+  name: jenkins-agent
+
+agent:
+  useDefaultServiceAccount: false
+  serviceAccount: jenkins-agent
+
+sidecars:
+  configAutoReload:
+    enabled: false

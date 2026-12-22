@@ -19,7 +19,7 @@ resource "helm_release" "cluster_autoscaler" {
     value = data.terraform_remote_state.eks.outputs.cluster_name
   }
   set {
-    name  = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
+    name = "rbac.serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn"
     value = data.terraform_remote_state.eks.outputs.cluster_autoscaler_role_arn
   }
   set {
