@@ -21,11 +21,10 @@ spec:
           ports:
             - containerPort: 8000
           envFrom:
+            - configMapRef:
+                name: django-app-config
             - secretRef:
                 name: django-db-secret
-          env:
-            - name: DJANGO_ALLOWED_HOSTS
-              value: "localhost,127.0.0.1,django-app"
           readinessProbe:
             httpGet:
               path: /health/
