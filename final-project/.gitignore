@@ -36,3 +36,4 @@ venv/
 # Logs
 *.log
 *.bak
+*.terraform.lock.hcl
