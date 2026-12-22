@@ -57,6 +57,7 @@ final-project/
 ├── modules/
 │   ├── vpc/
 │   ├── ecr/
+│   ├── eks/
 │   └── rds/
 ├── eks/
 ├── k8s/
