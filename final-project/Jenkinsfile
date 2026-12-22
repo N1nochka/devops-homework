@@ -1,0 +1,141 @@
+pipeline {
+    agent {
+        kubernetes {
+            defaultContainer 'git'
+            yaml '''
+apiVersion: v1
+kind: Pod
+spec:
+  serviceAccountName: jenkins-agent
+  containers:
+    - name: aws
+      image: amazon/aws-cli:latest
+      command: ["sh", "-c", "cat"]
+      tty: true
+      volumeMounts:
+        - name: ecr-docker-config
+          mountPath: /kaniko/.docker
+
+    - name: kaniko
+      image: gcr.io/kaniko-project/executor:v1.23.2-debug
+      command: ["/busybox/sh", "-c", "cat"]
+      tty: true
+      volumeMounts:
+        - name: ecr-docker-config
+          mountPath: /kaniko/.docker
+
+    - name: git
+      image: alpine/git:2.49.1
+      command: ["sh", "-c", "cat"]
+      tty: true
+
+  volumes:
+    - name: ecr-docker-config
+      emptyDir: {}
+'''
+        }
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    environment {
+        AWS_REGION = 'eu-north-1'
+        ECR_REGISTRY = '763832840883.dkr.ecr.eu-north-1.amazonaws.com'
+        ECR_REPOSITORY = 'django-app'
+        HELM_VALUES = 'charts/django-app/values.yaml'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+                script {
+                    def shortCommit = sh(
+                        script: 'git rev-parse --short=7 HEAD',
+                        returnStdout: true
+                    ).trim()
+                    env.IMAGE_TAG = "${env.BUILD_NUMBER}-${shortCommit}"
+                }
+                echo "Image tag: ${env.IMAGE_TAG}"
+            }
+        }
+
+        stage('Verify AWS IRSA') {
+            steps {
+                container('aws') {
+                    sh '''
+                        set -eu
+                        aws sts get-caller-identity
+                        aws ecr describe-repositories \
+                          --repository-names "$ECR_REPOSITORY" \
+                          --region "$AWS_REGION" >/dev/null
+                    '''
+                }
+            }
+        }
+
+        stage('Build and Push Image') {
+            steps {
+                container('aws') {
+                    sh '''
+                        set -eu
+                        PASSWORD="$(aws ecr get-login-password --region "$AWS_REGION")"
+                        AUTH="$(printf 'AWS:%s' "$PASSWORD" | base64 | tr -d '\\n')"
+                        printf '{"auths":{"%s":{"auth":"%s"}}}\\n' \
+                          "$ECR_REGISTRY" "$AUTH" \
+                          > /kaniko/.docker/config.json
+                        unset PASSWORD AUTH
+                    '''
+                }
+
+                container('kaniko') {
+                    sh '''
+                        set -eu
+                        /kaniko/executor \
+                          --context "${WORKSPACE}/Django" \
+                          --dockerfile "${WORKSPACE}/Django/Dockerfile" \
+                          --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" \
+                          --cache=true
+                    '''
+                }
+            }
+        }
+
+        stage('Update GitOps') {
+            steps {
+                container('git') {
+                    sh '''
+                        set -eu
+                        sed -i "s|^[[:space:]]*tag: .*|  tag: ${IMAGE_TAG}|" "$HELM_VALUES"
+                        grep -q "^[[:space:]]*tag: ${IMAGE_TAG}$" "$HELM_VALUES"
+                        git diff --check
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins-ci@example.invalid"
+                        git add "$HELM_VALUES"
+                        git commit -m "Deploy Django image ${IMAGE_TAG} [skip ci]"
+                    '''
+
+                    withCredentials([
+                        gitUsernamePassword(
+                            credentialsId: 'github-https',
+                            gitToolName: 'Default'
+                        )
+                    ]) {
+                        sh 'git push origin HEAD:final-project'
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            container('aws') {
+                sh 'rm -f /kaniko/.docker/config.json'
+            }
+        }
+    }
+}
