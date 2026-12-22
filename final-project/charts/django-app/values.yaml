@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: 763832840883.dkr.ecr.eu-north-1.amazonaws.com/django-app
-  tag: 8-9132b29
+  tag: 9-e66d96d
   pullPolicy: IfNotPresent
 
 service:
