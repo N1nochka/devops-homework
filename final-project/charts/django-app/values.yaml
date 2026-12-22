@@ -2,18 +2,12 @@ replicaCount: 2
 
 image:
   repository: 763832840883.dkr.ecr.eu-north-1.amazonaws.com/django-app
-  tag: latest
+  tag: django-20261222-010635
   pullPolicy: IfNotPresent
 
 service:
   type: ClusterIP
   port: 80
-
-env:
-  DB_HOST: "REPLACE_WITH_RDS_ENDPOINT"
-  DB_NAME: "django"
-  DB_USER: "django"
-  DB_PORT: "5432"
 
 resources:
   requests:
