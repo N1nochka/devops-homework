@@ -78,6 +78,7 @@ spec:
                 container('aws') {
                     sh '''
                         set -eu
+                        set +x
                         PASSWORD="$(aws ecr get-login-password --region "$AWS_REGION")"
                         AUTH="$(printf 'AWS:%s' "$PASSWORD" | base64 | tr -d '\\n')"
                         printf '{"auths":{"%s":{"auth":"%s"}}}\\n' \
