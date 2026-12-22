@@ -18,9 +18,9 @@ resource "aws_iam_role_policy" "jenkins_agent_ecr" {
     Statement = [
       { Effect = "Allow", Action = ["ecr:GetAuthorizationToken"], Resource = "*" },
       { Effect = "Allow", Action = [
-          "ecr:BatchCheckLayerAvailability", "ecr:PutImage", "ecr:InitiateLayerUpload",
-          "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"
-        ], Resource = var.ecr_repo_arn }
+        "ecr:BatchCheckLayerAvailability", "ecr:PutImage", "ecr:InitiateLayerUpload",
+        "ecr:UploadLayerPart", "ecr:CompleteLayerUpload", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"
+      ], Resource = var.ecr_repo_arn }
     ]
   })
 }
@@ -39,18 +39,33 @@ resource "helm_release" "jenkins" {
       serviceType: ClusterIP
       image:
         tag: "2.528.1-jdk17"
-      installPlugins: false
-      serviceAccount:
-        create: true
-        name: jenkins-agent
-        annotations:
-          eks.amazonaws.com/role-arn: ${aws_iam_role.jenkins_agent.arn}
+      installPlugins:
+        - kubernetes
+        - workflow-aggregator
+        - configuration-as-code
+        - git
+        - credentials-binding
+        - pipeline-stage-view
+        - ws-cleanup
       podSecurityContext:
         runAsUser: 0
         fsGroup: 0
       initContainerEnv:
         - name: METHOD
           value: "LIST"
+
+    serviceAccount:
+      create: true
+      name: jenkins
+
+    serviceAccountAgent:
+      create: false
+      name: jenkins-agent
+
+    agent:
+      useDefaultServiceAccount: false
+      serviceAccount: jenkins-agent
+
     sidecars:
       configAutoReload:
         enabled: false
