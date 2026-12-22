@@ -10,7 +10,6 @@ resource "helm_release" "kube_prometheus_stack" {
   values = [<<-YAML
     grafana:
       enabled: true
-      adminPassword: ""
       admin:
         existingSecret: grafana-admin-secret
         userKey: admin-user
