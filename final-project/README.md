@@ -217,6 +217,7 @@ Components:
 - Prometheus — metrics collection.
 - Grafana — dashboards and visualization.
 - Alertmanager — alert management.
+- Alertmanager is enabled, but external notification receivers (email, Slack, etc.) are not configured.
 - Node Exporter — node-level metrics.
 - Kube State Metrics — Kubernetes object metrics.
 
@@ -291,7 +292,7 @@ kubectl rollout status deployment/django-app -n django
 Check application health through port forwarding:
 
 ```bash
-kubectl port-forward svc/django-app 8000:8000 -n django
+kubectl port-forward svc/django-app 8000:80 -n django
 ```
 
 In another terminal:
@@ -376,3 +377,68 @@ Credentials and sensitive values must not be committed to GitHub.
 **GitOps:** Argo CD
 **Monitoring:** Prometheus / Grafana
 **Application:** Django / PostgreSQL
+
+## 15. Additional Configuration and Operational Notes
+
+### Kubernetes Secrets
+
+Sensitive application configuration is managed through Terraform resources:
+
+- `django-db-secret` in namespace `django`.
+- `grafana-admin-secret` in namespace `monitoring`.
+
+Passwords are supplied through sensitive Terraform variables:
+
+- `TF_VAR_db_password`
+- `TF_VAR_grafana_admin_password`
+
+Do not commit password values, `terraform.tfvars`, Terraform state files or other sensitive configuration to Git.
+
+Terraform state is stored remotely in the configured S3 backend. Remote state may contain sensitive values and must be protected.
+
+### Metrics Server and HPA
+
+Metrics Server is installed through the Terraform Helm provider configuration in `k8s/metrics_server.tf`.
+
+It provides resource metrics used by Kubernetes HPA.
+
+The Django HPA configuration:
+
+- Minimum replicas: 2
+- Maximum replicas: 5
+- Target CPU utilization: 70%
+
+HPA provides application pod autoscaling. Cluster node autoscaling with Cluster Autoscaler or Karpenter is not configured in this project.
+
+### Jenkins and AWS permissions
+
+Jenkins uses the Kubernetes service account `jenkins-agent` with IAM Roles for Service Accounts (IRSA).
+
+The associated IAM role grants the permissions required to authenticate to Amazon ECR and push application images.
+
+The Jenkins job `django-cicd` is configured through Jenkins Configuration as Code (JCasC) and Job DSL.
+
+The GitHub credential with ID `github-https` must be configured in Jenkins before running the pipeline. Credential values must never be stored in this repository.
+
+### EKS access
+
+The EKS cluster uses the `API_AND_CONFIG_MAP` authentication mode.
+
+The project configures the EKS cluster access settings through Terraform. Additional IAM principals may require explicit EKS access entries and appropriate access policies.
+
+### RDS availability and backups
+
+The current educational configuration uses:
+
+- PostgreSQL in private subnets.
+- `multi_az = false`.
+- `backup_retention_period = 0`.
+- `skip_final_snapshot = true`.
+
+These settings reduce infrastructure costs but do not provide Multi-AZ database availability or automated backup retention. They should be reviewed before using this configuration for production workloads.
+
+### Monitoring notes
+
+Prometheus and Grafana are deployed using kube-prometheus-stack.
+
+Grafana dashboards are available for Kubernetes cluster and namespace metrics. If a replacement Grafana pod remains Pending because of node capacity or persistent volume node affinity, verify the existing pod and persistent volume before deleting or recreating resources.
