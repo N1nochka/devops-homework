@@ -1,0 +1,17 @@
+applications:
+  - name: django-app
+    namespace: argocd
+    project: default
+    repoURL: https://github.com/N1nochka/devops-homework.git
+    targetRevision: final-project
+    path: final-project/charts/django-app
+    destinationServer: https://kubernetes.default.svc
+    destinationNamespace: django
+    syncPolicy:
+      automated:
+        prune: true
+        selfHeal: true
+      syncOptions:
+        - CreateNamespace=true
+
+repositories: []
