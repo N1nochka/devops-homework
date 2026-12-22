@@ -502,6 +502,6 @@ Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Run
 ## 23. Password Rotation
 
 Пароли RDS и Grafana были в чате — сменить после сдачи:
-- RDS: 01032022God. → новый пароль
-- Grafana: pjVt2Q0Dj01032022God. → новый пароль
+- RDS: <текущий пароль> → новый пароль
+- Grafana: <текущий пароль> → новый пароль
 - Обновить TF_VAR_db_password / TF_VAR_grafana_admin_password, terraform -chdir=k8s apply.
