@@ -53,7 +53,7 @@ spec:
                 checkout scm
                 script {
                     def shortCommit = sh(
-                        script: 'git rev-parse --short=7 HEAD',
+                        script: 'git config --global --add safe.directory "$WORKSPACE" && git rev-parse --short=7 HEAD',
                         returnStdout: true
                     ).trim()
                     env.IMAGE_TAG = "${env.BUILD_NUMBER}-${shortCommit}"
