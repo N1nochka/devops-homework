@@ -68,9 +68,6 @@ spec:
                     sh '''
                         set -eu
                         aws sts get-caller-identity
-                        aws ecr describe-repositories \
-                          --repository-names "$ECR_REPOSITORY" \
-                          --region "$AWS_REGION" >/dev/null
                     '''
                 }
             }
