@@ -20,6 +20,7 @@ services:
     restart: unless-stopped
     environment:
       DJANGO_SECRET_KEY: local-development-only-change-me
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
       DB_NAME: django
       DB_USER: django
       DB_PASSWORD: local-dev-password
