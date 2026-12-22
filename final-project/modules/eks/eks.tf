@@ -15,7 +15,16 @@ resource "aws_eks_cluster" "main" {
   name     = var.cluster_name
   role_arn = aws_iam_role.cluster.arn
   version  = "1.37"
-  vpc_config { subnet_ids = var.private_subnet_ids }
+
+  vpc_config {
+    subnet_ids = var.private_subnet_ids
+  }
+
+  access_config {
+    authentication_mode                         = "API_AND_CONFIG_MAP"
+    bootstrap_cluster_creator_admin_permissions = true
+  }
+
   depends_on = [aws_iam_role_policy_attachment.cluster]
 }
 
