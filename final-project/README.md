@@ -53,7 +53,6 @@ VPC (10.0.0.0/16)
 
 ```text
 final-project/
-├── modules/s3-backend/
 ├── modules/
 │   ├── vpc/
 │   ├── ecr/
