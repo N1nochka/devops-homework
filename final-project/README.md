@@ -45,7 +45,7 @@ VPC (10.0.0.0/16)
 
 - AWS Region: `eu-north-1`
 - EKS cluster: `final-eks`
-- Worker nodes: `t3.small`, desired capacity 4, min 1, max 4
+- Worker nodes: `t3.small`, desired capacity 4, min 1, max 6
 - RDS: PostgreSQL 15, private subnets
 - ECR repository: `django-app`
 
@@ -87,7 +87,7 @@ Terraform configuration is divided into four roots.
 ### 4.1 S3 backend module (modules/s3-backend)
 
 ```bash
-cd bootstrap
+cd modules/s3-backend
 terraform init
 terraform apply
 ```
@@ -314,7 +314,7 @@ Validate Terraform configurations:
 terraform -chdir=. validate
 terraform -chdir=eks validate
 terraform -chdir=k8s validate
-terraform -chdir=bootstrap validate
+terraform -chdir=modules/s3-backend validate
 ```
 
 Format Terraform files:
@@ -454,6 +454,7 @@ Cluster Autoscaler установлен:
 ```bash
 kubectl get pods -n kube-system -l app.kubernetes.io/name=aws-cluster-autoscaler
 kubectl logs -n kube-system -l app.kubernetes.io/name=aws-cluster-autoscaler --tail=50
+```
 
 ## 16. RDS Configuration
 
@@ -461,10 +462,6 @@ kubectl logs -n kube-system -l app.kubernetes.io/name=aws-cluster-autoscaler --t
 - multi_az = false (Single-AZ — экономия)
 - skip_final_snapshot = true
 - Для продакшена — включить backup_retention_period = 7, multi_az = true.
-
-## 17. Grafana Rollout
-
-Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Running). Новый под 788685d96-zpw9b — Pending (ноды переполнены: Too many pods, 100% MEM на ip-10-0-12-123). Для завершения rollout — удалить старый под или увеличить node group. Для сдачи — Grafana доступна.
 
 ## 18. EKS Access
 
@@ -489,7 +486,7 @@ Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Run
 
 - Репозиторий devops-homework, ветка final-project, вложенная папка final-project/.
 - Пути в Jenkinsfile и Argo CD — final-project/...
-- Отклонения от ТЗ: устранены — bootstrap/ → modules/s3-backend/, routes вынесены в modules/vpc/routes.tf, EBS CSI в modules/eks/aws_ebs_csi_driver.tf, values в modules/jenkins/values.yaml, Argo CD Application через Helm chart argo-apps, configmap.yaml добавлен, Jenkinsfile/docker-compose.yaml в Django/.
+- Отклонения от ТЗ: устранены — bootstrap/ → modules/s3-backend/, routes вынесены в modules/vpc/routes.tf, EBS CSI в modules/eks/aws_ebs_csi_driver.tf, values в k8s/modules/jenkins/values.yaml, Argo CD Application через Helm chart argo-apps, configmap.yaml добавлен, Jenkinsfile/docker-compose.yaml в Django/.
 
 ## 22. Port-Forward Commands
 
@@ -497,13 +494,6 @@ Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Run
 - Argo CD: kubectl port-forward svc/argocd-server 8081:443 -n argocd
 - Grafana (сервис — kube-prometheus-stack-grafana): kubectl port-forward svc/kube-prometheus-stack-grafana 3000:80 -n monitoring
 - Django (сервис слушает порт 80): kubectl port-forward svc/django-app 8000:80 -n django
-
-## 23. Password Rotation
-
-Пароли RDS и Grafana были в чате — сменить после сдачи:
-- RDS: <текущий пароль> → новый пароль
-- Grafana: <текущий пароль> → новый пароль
-- Обновить TF_VAR_db_password / TF_VAR_grafana_admin_password, terraform -chdir=k8s apply.
 
 ## Структура проекта
 
@@ -575,7 +565,7 @@ final-project/
 - **RDS** — PostgreSQL 15 в private subnets
 - **ECR** — репозиторий `django-app`
 - **S3 + DynamoDB** — backend state (`modules/s3-backend/`)
-- **Jenkins** — Helm release, JCasC, values в `modules/jenkins/values.yaml`
+- **Jenkins** — Helm release, JCasC, values в `k8s/modules/jenkins/values.yaml`
 - **Argo CD** — Helm release + chart `argo-apps` (`modules/argo_cd/charts/`)
 - **Prometheus + Grafana** — kube-prometheus-stack
 - **Cluster Autoscaler** — deployment в `kube-system`, IRSA, ASG tags
@@ -594,7 +584,7 @@ final-project/
 - `bootstrap/` → `modules/s3-backend/`
 - Маршруты VPC вынесены в `modules/vpc/routes.tf`
 - EBS CSI вынесен в `modules/eks/aws_ebs_csi_driver.tf`
-- Helm values Jenkins вынесены в `modules/jenkins/values.yaml`
+- Helm values Jenkins вынесены в `k8s/modules/jenkins/values.yaml`
 - Argo CD Application управляется Helm chart `modules/argo_cd/charts/` (релиз `argo-apps`)
 - Переменные Django: ConfigMap `django-app-config` + Secret `django-db-secret`
 - `Jenkinsfile` и `docker-compose.yaml` в `Django/`
