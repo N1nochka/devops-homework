@@ -44,7 +44,7 @@ spec:
         AWS_REGION = 'eu-north-1'
         ECR_REGISTRY = '763832840883.dkr.ecr.eu-north-1.amazonaws.com'
         ECR_REPOSITORY = 'django-app'
-        HELM_VALUES = 'charts/django-app/values.yaml'
+        HELM_VALUES = 'final-project/charts/django-app/values.yaml'
     }
 
     stages {
@@ -91,8 +91,8 @@ spec:
                     sh '''
                         set -eu
                         /kaniko/executor \
-                          --context "${WORKSPACE}/Django" \
-                          --dockerfile "${WORKSPACE}/Django/Dockerfile" \
+                          --context "${WORKSPACE}/final-project/Django" \
+                          --dockerfile "${WORKSPACE}/final-project/Django/Dockerfile" \
                           --destination "${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}" \
                           --cache=true
                     '''
