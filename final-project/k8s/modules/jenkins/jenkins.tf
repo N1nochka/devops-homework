@@ -43,10 +43,33 @@ resource "helm_release" "jenkins" {
         - kubernetes
         - workflow-aggregator
         - configuration-as-code
+        - job-dsl
         - git
         - credentials-binding
         - pipeline-stage-view
         - ws-cleanup
+      JCasC:
+        configScripts:
+          jobs: |
+            jobs:
+              - script: |
+                  pipelineJob('django-cicd') {
+                    definition {
+                      cpsScm {
+                        scm {
+                          git {
+                            remote {
+                              url('https://github.com/N1nochka/devops-homework.git')
+                              credentials('github-https')
+                            }
+                            branch('*/final-project')
+                          }
+                        }
+                        scriptPath('final-project/Jenkinsfile')
+                        lightweight()
+                      }
+                    }
+                  }
       podSecurityContext:
         runAsUser: 0
         fsGroup: 0
