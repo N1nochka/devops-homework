@@ -442,3 +442,66 @@ These settings reduce infrastructure costs but do not provide Multi-AZ database 
 Prometheus and Grafana are deployed using kube-prometheus-stack.
 
 Grafana dashboards are available for Kubernetes cluster and namespace metrics. If a replacement Grafana pod remains Pending because of node capacity or persistent volume node affinity, verify the existing pod and persistent volume before deleting or recreating resources.
+
+## 15. Node Autoscaling
+
+Cluster Autoscaler установлен:
+- IRSA роль: `final-eks-cluster-autoscaler` (policy: `autoscaling:*`, `ec2:Describe*`, `eks:DescribeNodegroup`, `eks:DescribeCluster`)
+- ASG tags: `k8s.io/cluster-autoscaler/enabled=true`, `k8s.io/cluster-autoscaler/final-eks=owned`
+- EKS node group: `desired=4, min=1, max=6` (t3.small)
+- Helm release: `cluster-autoscaler` (chart 9.61.0, namespace `kube-system`)
+
+Проверка:
+```bash
+kubectl get pods -n kube-system -l app.kubernetes.io/name=aws-cluster-autoscaler
+kubectl logs -n kube-system -l app.kubernetes.io/name=aws-cluster-autoscaler --tail=50
+
+## 16. RDS Configuration
+
+- backup_retention_period = 0 (бэкапы отключены — экономия для учебного проекта)
+- multi_az = false (Single-AZ — экономия)
+- skip_final_snapshot = true
+- Для продакшена — включить backup_retention_period = 7, multi_az = true.
+
+## 17. Grafana Rollout
+
+Grafana работает через старый под c7ff5d95d-ghkkq (3/3 Running). Новый под 788685d96-zpw9b — Pending (ноды переполнены: Too many pods, 100% MEM на ip-10-0-12-123). Для завершения rollout — удалить старый под или увеличить node group. Для сдачи — Grafana доступна.
+
+## 18. EKS Access
+
+- authentication_mode = "API_AND_CONFIG_MAP"
+- bootstrap_cluster_creator_admin_permissions = true
+- Access entry для AccountFullAccessRole + AmazonEKSClusterAdminPolicy (EKS auto)
+- Для другой роли — добавить access entry вручную.
+
+## 19. Secrets
+
+- k8s/secrets.tf — django-db-secret, grafana-admin-secret (импортированы, управляются Terraform).
+- Пароли через TF_VAR_db_password / TF_VAR_grafana_admin_password или terraform.tfvars (в .gitignore).
+- DB_HOST — без порта (db_endpoint → address).
+- При обновлении секрета — пересоздавать pod'ы (kubectl delete pod -n django -l app=django-app), не только rollout restart.
+
+## 20. JCasC
+
+- django-cicd job создаётся JCasC (k8s/modules/jenkins/jenkins.tf), job-dsl плагин.
+- Credentials github-https — создать вручную в Jenkins UI (JCasC не создаёт credentials).
+
+## 21. Structure Notes
+
+- Репозиторий devops-homework, ветка final-project, вложенная папка final-project/.
+- Пути в Jenkinsfile и Argo CD — final-project/...
+- Отклонения от ТЗ: bootstrap/ вместо modules/s3-backend/, routes внутри vpc.tf, EBS CSI внутри eks.tf, values inline, kubectl_manifest вместо Helm-чарта Argo CD, configmap.yaml отсутствует (env через secretRef), Jenkinsfile/docker-compose.yaml в корне.
+
+## 22. Port-Forward Commands
+
+- Jenkins: kubectl port-forward svc/jenkins 8080:8080 -n jenkins
+- Argo CD: kubectl port-forward svc/argocd-server 8081:443 -n argocd
+- Grafana (сервис — kube-prometheus-stack-grafana): kubectl port-forward svc/kube-prometheus-stack-grafana 3000:80 -n monitoring
+- Django (сервис слушает порт 80): kubectl port-forward svc/django-app 8000:80 -n django
+
+## 23. Password Rotation
+
+Пароли RDS и Grafana были в чате — сменить после сдачи:
+- RDS: 01032022God. → новый пароль
+- Grafana: pjVt2Q0Dj01032022God. → новый пароль
+- Обновить TF_VAR_db_password / TF_VAR_grafana_admin_password, terraform -chdir=k8s apply.
